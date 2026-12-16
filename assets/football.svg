@@ -1,0 +1,14 @@
+<svg viewBox="0 0 157 74" aria-hidden="true" fill="#99253b" xmlns="http://www.w3.org/2000/svg">
+<g data-mark="Football" transform="translate(31 37) rotate(14)">
+<circle r="28" fill="white" stroke="#99253b" stroke-width="4.5" />
+<path d="M0-11L11-3L7 10H-7L-11-3Z" />
+<g id="ole-seam"><path d="M-11-26L0-19L11-26Q0-32-11-26Z" /><path d="M0-21V-9M10-26L21-17" fill="none" stroke="#99253b" stroke-width="2.6" /></g>
+<use href="#ole-seam" transform="rotate(72)" /><use href="#ole-seam" transform="rotate(144)" /><use href="#ole-seam" transform="rotate(216)" /><use href="#ole-seam" transform="rotate(288)" />
+</g>
+<g transform="translate(9 0) skewX(-10)">
+<rect x="62" y="8" width="14" height="58" rx="7" />
+<path fill-rule="evenodd" d="M94 48Q96 57 108 54L117 51Q125 51 122 59Q116 67 102 67C88 67 80 58 80 45C80 31 90 21 104 21C118 21 126 30 125 43Q125 48 119 48ZM94 39H112C111 29 96 29 94 39Z" />
+<path d="M101 13L111 5" stroke="#99253b" stroke-width="8" stroke-linecap="round" />
+<path d="M131 16C130 5 149 5 148 16L145 42C144 50 134 50 133 42Z" />
+<circle cx="139" cy="59" r="8" />
+</g></svg>

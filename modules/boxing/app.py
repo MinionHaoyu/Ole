@@ -1,3 +1,4 @@
+import os
 import sqlite3
 from contextlib import closing
 import pandas as pd
@@ -8,6 +9,7 @@ if __package__:
 else:
     from data_pipeline import DB, build, fetch
 
+READ_ONLY = os.getenv("OLE_READ_ONLY") == "1"
 paper = "#F9F5E9"
 colors = ["#99253B","#23604A","#177BB2","#91650D"]
 labels = dict(bcdi="BCDI points", years="Years as champion", defenses="Defenses won",
@@ -17,7 +19,8 @@ labels = dict(bcdi="BCDI points", years="Years as champion", defenses="Defenses 
 
 def query(bounds, group, cid):
     if not DB.exists():
-        return pd.DataFrame(), "Data unavailable. Select Refresh data."
+        message = "Data unavailable." if READ_ONLY else "Data unavailable. Select Refresh data."
+        return pd.DataFrame(), message
     with closing(sqlite3.connect(DB)) as db:
         db.execute("BEGIN")
         stamp = db.execute("SELECT as_of, updated FROM boxing_meta").fetchone()
@@ -74,15 +77,17 @@ def layout():
         html.Div([html.Div(["Champion",dcc.Dropdown(options(),id="boxing-name",placeholder="Search by name")]),
             html.Div(["Divisions won",dcc.Dropdown(["All","1","2","3","4+"],"All",id="boxing-group",clearable=False)]),
             html.Div(["BCDI points",dcc.RangeSlider(0,100,1,value=[0,100],marks={i:str(i) for i in range(0,101,25)},id="boxing-range")]),
-            html.Button("Reset filters",id="boxing-reset"),html.Button("Refresh data",id="boxing-fetch")],className="boxing-controls"),
+            html.Button("Reset filters",id="boxing-reset"),html.Button("Refresh data",id="boxing-fetch",hidden=READ_ONLY)],className="boxing-controls"),
         dcc.Loading(html.Div(id="boxing-status")),html.P(id="boxing-count"),
         html.Div(id="boxing-detail"),html.Div(id="boxing-grid"),
-        html.P("Leading match shown above. Points cap at 12 defenses, 85% wins, 10 years, 60% finishes and 4 divisions. Overlapping reigns count once. No contests excluded. Champions without a calculable finish rate are unranked.")],id="boxing-page")
+        html.P("Leading match shown above. Points cap at 12 defenses, 85% wins, 10 years, 60% finishes and 4 divisions. Overlapping reigns count once. No contests excluded. Champions without a calculable finish rate are unranked. Only fighters with a recorded champion ID receive credit for a bout. Missing IDs can leave career records incomplete.")],id="boxing-page")
 
 
 def register_callbacks(app):
     @app.callback(Output("boxing-status","children"),Input("boxing-fetch","n_clicks"),prevent_initial_call=True)
     def refresh(n):
+        if READ_ONLY:
+            return "This preview uses a saved snapshot."
         try:
             build(fetch())
             return f"Refresh {n} complete."

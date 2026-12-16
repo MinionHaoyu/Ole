@@ -1,6 +1,6 @@
-# Proposed architecture
+# Application architecture
 
-One Dash application hosts two independently developed sport modules. The following describes the intended implementation. No runtime is included in the planning milestone.
+The boxing branch runs a shared Dash application in app.py. The home page and boxing dashboard are active. Football has a placeholder until its module is ready.
 
 ## Data flow
 
@@ -14,12 +14,22 @@ One Dash application hosts two independently developed sport modules. The follow
 
 Keep data refresh separate from interactive filtering. A failed refresh should preserve the last valid dataset and expose its date. If no dataset exists, display an unavailable state.
 
-## Integration proposal
+## Integration
 
-- Haoyu owns the Dash instance, routing, database connection settings, shared styles and navigation. Suggested routes are /, /football and /boxing.
+- Haoyu owns the Dash instance, routing, database connection settings, shared styles and navigation. Routes are /, /football and /boxing.
 - Each module supplies its page layout and a way to register callbacks once on the shared app. The host should be able to open one sport while the other lacks data.
 - Prefix component IDs with football- or boxing- and tables with football_ or boxing_. Keep page state scoped to the visitor and sport.
 - Share display conventions for source, date, units, missing values and errors. Each module defines its own measures and score explanation.
 - A module should read only its own sport tables. Changing a football filter must leave boxing results unchanged.
 
-Before integration, agree on route names, registration signatures, database location and dependencies. Record changes here and test both routes after merging.
+## Running the preview
+
+Use Python 3.12 in a virtual environment at the repository root.
+
+    python -m pip install -r requirements.txt
+    python -m modules.boxing.data_pipeline
+    python app.py
+
+Open http://127.0.0.1:8050/ and select Boxing. The host calls `modules.boxing.app.layout()` on entry and registers `register_callbacks(app)` once. It serves the scoped boxing stylesheet separately. The sport owns its ignored SQLite snapshot at `modules/boxing/bcdi.db`. On the December 16 sample, searching Mayweather returns 94.62 points. Reset, select one division and set both bounds to 100 to clear all charts.
+
+Render builds the boxing branch with the commands in render.yaml. Each build fetches public records and creates a new snapshot. Failed imports must fail the build. OLE_READ_ONLY=1 disables visitor refreshes on the public preview. The /healthz endpoint checks for ranked data. No local database is uploaded. A fresh deployment requires Open Boxing to be reachable.
