@@ -1,0 +1,5 @@
+requests
+numpy
+pandas
+dash>=3
+plotly>=6
