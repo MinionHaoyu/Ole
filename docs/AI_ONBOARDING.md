@@ -5,7 +5,7 @@ Read the [repository guide](../AGENTS.md), [overview](PROJECT_OVERVIEW.md) and [
 | Task | Start here | First useful check |
 | --- | --- | --- |
 | Shared experience | [Design](DESIGN_SYSTEM.md) | Can a visitor identify the sport and recover from empty results? |
-| Football | [Module guide](../modules/football/AGENTS.md) and [draft](FOOTBALL_SPEC.md) | Does the source support the proposed comparison? |
+| Football | [Module guide](../modules/football/AGENTS.md), [design handoff](FOOTBALL_DESIGN.md) and [specification](FOOTBALL_SPEC.md) | Resume at [Next steps](FOOTBALL_DESIGN.md#next-steps). Check recent Premier League coverage before choosing metrics. |
 | Boxing | [Module guide](../modules/boxing/AGENTS.md) | Which measures has the boxing contributor chosen? |
 | Submission | [Course checklist](COURSE_REQUIREMENTS.md) | Can another person reproduce the displayed result? |
 
