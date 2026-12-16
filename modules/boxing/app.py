@@ -44,14 +44,14 @@ def view(bounds, group, cid, status):
     scatter = px.scatter(df,x="years",y="defenses",size="fights",color="bcdi",
         hover_name="name",hover_data={"finish_rate":":.1%","divisions":True},
         labels=labels,color_continuous_scale=["#23604A","#F3D575","#99253B"],range_color=[0,100])
-    scatter.update_coloraxes(colorbar=dict(orientation="h",y=-.25))
+    scatter.update_coloraxes(colorbar=dict(orientation="h",y=-.23,yanchor="top",thickness=12))
     hist = px.histogram(df,x="bcdi",nbins=20,**common)
     hist.update_yaxes(title="Champions")
     cards = []
     for title,fig in zip(["Top 10 including ties","Tenure and defenses","Score distribution"],[bar,scatter,hist]):
         fig.update_layout(paper_bgcolor=paper,plot_bgcolor=paper,margin=dict(l=8,r=12,t=12,b=8),
             font_color="#242723",legend=dict(orientation="h",y=-.22),height=420)
-        cards.append(html.Section([html.H3(title),dcc.Graph(figure=fig,responsive=True)]))
+        cards.append(html.Section([html.H3(title),dcc.Graph(figure=fig,responsive=True,style={"height":"460px"})]))
     x = df.iloc[0]
     detail = [html.H2(f"{x['name']}  /  {x.bcdi:.2f}"),
               html.P(f"Title record {x.wins}–{x.losses}–{x.draws} (W–L–D)")]
@@ -106,4 +106,6 @@ if __name__ == "__main__":
     app.layout = layout
     register_callbacks(app)
     app.run()
+
+
 
