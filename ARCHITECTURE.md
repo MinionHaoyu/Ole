@@ -1,6 +1,6 @@
 # Application architecture
 
-The boxing branch runs a shared Dash application in app.py. The home page and boxing dashboard are active. Football has a placeholder until its module is ready.
+The boxing branch runs a shared Dash application in app.py. The home page and boxing dashboard are active. Football serves the Scouting Room from its own local snapshots. A missing football snapshot leaves the other pages available.
 
 ## Data flow
 
@@ -28,7 +28,11 @@ Use Python 3.12 in a virtual environment at the repository root.
 
     python -m pip install -r requirements.txt
     python -m modules.boxing.data_pipeline
+    python -m modules.football.data_pipeline
+    python -m modules.football.shots
     python app.py
+
+The football import creates an ignored football.db. The optional shots command creates shots.db for the latest finished gameweek. See the [football data notes](docs/FOOTBALL_SPEC.md) for provenance and limitations. The existing Render build still imports only boxing. Review provider permissions before public football deployment.
 
 Open http://127.0.0.1:8050/ and select Boxing. The host calls `modules.boxing.app.layout()` on entry and registers `register_callbacks(app)` once. It serves the scoped boxing stylesheet separately. The sport owns its ignored SQLite snapshot at `modules/boxing/bcdi.db`. On the December 16 sample, searching Mayweather returns 94.62 points. Reset, select one division and set both bounds to 100 to clear all charts.
 

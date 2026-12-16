@@ -4,10 +4,12 @@ from pathlib import Path
 from dash import Dash, Input, Output, ctx, dcc, html
 from flask import send_from_directory
 
+from modules.football import app as football
 from modules.boxing import app as boxing
 
 app = Dash(__name__, title="Olé! · Sports Almanac", suppress_callback_exceptions=True,
-           external_stylesheets=["/boxing-assets/boxing.css"])
+           external_scripts=["/football-assets/football.js"],
+           external_stylesheets=["/boxing-assets/boxing.css", "/football-assets/football.css"])
 server = app.server
 routes = {"/": "Home", "/football": "Football", "/boxing": "Boxing"}
 
@@ -15,6 +17,11 @@ routes = {"/": "Home", "/football": "Football", "/boxing": "Boxing"}
 @server.get("/boxing-assets/boxing.css")
 def boxing_css():
     return send_from_directory(Path(boxing.__file__).parent / "assets", "boxing.css")
+
+
+@server.get("/football-assets/<name>")
+def football_assets(name):
+    return send_from_directory(Path(football.__file__).parent / "assets", name)
 
 
 @server.get("/healthz")
@@ -49,7 +56,7 @@ def home():
             html.Summary([html.Img(src="/assets/guide.jpg", alt=""), "How to read the rankings"]),
             html.P("Choose Boxing to explore world champions. Filter by divisions won or points, "
                    "then search a name to see how five measures contribute to the score. "
-                   "Football rankings are in development. Each sport ranks its own athletes.")
+                   "Choose Football to compare Premier League players by position and adjust rating weights. Each sport ranks its own athletes.")
         ], className="leaf details")
     ], className="home")
 
@@ -83,19 +90,22 @@ def route(path):
     path = (path or "").rstrip("/") or "/"
     if path == "/":
         page = home()
+    elif path == "/football":
+        page = football.layout()
     elif path == "/boxing":
         page = boxing.layout()
     else:
         page = html.Main(html.Section([
-            html.Div("Olé! / Section 01" if path == "/football" else "404", className="eyebrow"),
-            html.H1("Football" if path == "/football" else "Page not found"),
-            html.P("Football rankings are in development." if path == "/football" else "Check the address."),
+            html.Div("404", className="eyebrow"),
+            html.H1("Page not found"),
+            html.P("Check the address."),
             dcc.Link("Explore boxing →", href="/boxing")
         ], className="leaf notice"), className="home")
     logo = routes.get(path, "Home").lower()
     return page, f"/assets/{logo}.svg", *["active" if path == url else "" for url in routes]
 
 
+football.register_callbacks(app)
 boxing.register_callbacks(app)
 
 if __name__ == "__main__":
