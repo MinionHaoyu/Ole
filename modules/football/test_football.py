@@ -8,6 +8,24 @@ from .shots import parse
 
 
 class FootballTests(unittest.TestCase):
+    def test_transient_soccer_errors(self):
+        from unittest.mock import Mock, patch
+        from .soccer_data import Client
+        import requests
+
+        with patch('modules.football.soccer_data.key', return_value='test'), patch('time.sleep'):
+            client = Client()
+            ok = Mock(status_code=200)
+            ok.json.return_value = {'data': [1]}
+            client.http.get = Mock(side_effect=[Mock(status_code=502), requests.Timeout(), ok])
+            self.assertEqual(client.get('matches'), {'data': [1]})
+            self.assertEqual(client.calls, 3)
+            for status, attempts in [(503, 4), (401, 1), (429, 1)]:
+                client.http.get = Mock(return_value=Mock(status_code=status))
+                with self.assertRaisesRegex(RuntimeError, f'HTTP {status}'):
+                    client.get('matches')
+                self.assertEqual(client.http.get.call_count, attempts)
+
     def test_report_theme_preserves_comparison_data(self):
         from .profile_charts import RED, GREEN, comparisons
 
