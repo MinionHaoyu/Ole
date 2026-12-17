@@ -6,7 +6,13 @@ This records the agreed direction for `/football`. The first local implementatio
 
 Read alongside the [football specification](FOOTBALL_SPEC.md), [shared design system](DESIGN_SYSTEM.md), [course checklist](COURSE_REQUIREMENTS.md) and [integration plan](../ARCHITECTURE.md).
 
-## Decisions to carry forward
+## Current demonstration · December 17
+
+The [Soccer Data specification](FOOTBALL_SPEC.md) supersedes the earlier proposals below. Keep nine separate position cohorts and show only six measures at a time. The roster has sortable headings and club crests. Player stats opens a single-player report. Each pink sector's area represents a position percentile and links to match values and the position distribution. Compare players places the distribution beside the six-axis overlay and gives paired percentile bars the full width below. Match logs, extra tabs and the spatial demo are deferred.
+
+All six report charts use uppercase headings on a pale blue strip with a decorative chevron. The personal charts use larger, heavier axis labels. In Compare players, all three charts share light paper, fine rules and dark ink. The radar labels the percentile rings. The histogram counts players and shows the selected values and cohort median. The paired bars use a common 0–100 scale, actual per-90 rates or percentages outside the ends, hidden horizontal tick labels and subtle vertical shading. The legend keeps both names visible when the upper charts scroll away. The notebook uses the same observations and scales.
+
+## Earlier design notes
 
 | Topic | Decision |
 | --- | --- |
@@ -95,23 +101,25 @@ Keep identity details compact on one line where space permits. Let long names wr
 
 ### Role-specific measures
 
-These are candidates for data validation. The radar describes the player's strengths relative to peers. The adjacent numbers provide the underlying scale. Left and right roles may share axis definitions. Confirm comparison groups separately.
+The next design replaces winger defending with chance creation, CM goal threat with pass completion and full-back progression with cross accuracy. The field choices below are proposals pending coverage checks. See [current implementation](FOOTBALL_SPEC.md) for the live axes. Each count uses a per-90 rate unless another denominator is shown. Keep left and right cohorts separate.
 
-| Role | Six candidate radar axes | Candidate row statistics |
-| --- | --- | --- |
-| ST | Finishing, shot threat, box presence, aerial duels, creation, link-up | Goals, assists, xG, goals/90, shots/90, shot accuracy, conversion, minutes |
-| LW / RW | Goal threat, dribbling, creation, crossing, carrying, defending | Goals, assists, xA, successful dribbles, key passes, progressive carries, cross accuracy, minutes |
-| CM | Passing, creation, progression, retention, defending, goal threat | Passes, completion, key passes, progressive passes, assists, xA, recoveries, minutes |
-| DM | Interceptions, tackling, duels, recovery, passing security, progression | Tackles, interceptions, recoveries, duels won, completion, progressive passes, fouls, minutes |
-| LB / RB | Defending, crossing, carrying, creation, duels, passing | Tackles, interceptions, crosses, cross accuracy, assists, key passes, progressive carries, minutes |
-| CB | Aerial duels, ground duels, interceptions, blocks, clearances, distribution | Clearances, blocks, interceptions, tackles, aerial and ground duels won, pass accuracy, minutes |
-| GK | Shot stopping, goals prevented, aerial control, sweeping, short passing, long passing | Saves/90, shots on target faced/90, save percentage, goals prevented/90, clean sheets, passes/90, pass accuracy, distance/90 |
+| Role | Six proposed radar measures |
+| --- | --- |
+| ST | Non-penalty goals, non-penalty goals minus npxG, npxG, aerial win %, xA, successful lay-offs |
+| LW / RW | Non-penalty goals, successful take-ons, progressive passes, accurate crosses, progressive carries, xA |
+| CM | Completed passes, xA, progressive passes, dispossessions per 100 touches (lower is better), tackles plus interceptions, pass completion % |
+| DM | Tackles won, interceptions, recoveries, ground duel win %, pass completion %, progressive passes |
+| LB / RB | Tackles won, dribblers tackled %, interceptions, accurate crosses, xA, cross accuracy % |
+| CB | Aerial win %, tackles won, interceptions, shots blocked, clearances, progressive passes |
+| GK | Goals prevented, save %, crosses stopped %, defensive actions outside the box, short pass completion %, long pass completion % |
+
+Use xA for chance creation and progressive passes for forward distribution on the wings. Review overlap between accurate cross volume and accuracy before assigning weights. Calculate percentages from summed successes and attempts over the same scope. Show attempts and flag small samples. A zero denominator is unavailable. Verify provider definitions and minimum attempts before scoring.
 
 For GK, calculate save percentage from compatible totals across matches. Check the provider's treatment of own goals and penalties. Goals prevented requires compatible post-shot expected goals faced (PSxG or xGOT) and goals conceded. Divide the difference by minutes and multiply by 90 for the rate. Leave unsupported measures out of the initial set and disclose any gap. Never infer distance from touches.
 
 ## Radar and Olé! Rating
 
-Use a burgundy outline and translucent fill for the player, with a labeled dashed ring at the 50th percentile. Each vertex should reveal the raw measure, unit, cohort median, percentile, definition and sample size. State league, season, role and minimum minutes above the comparison. Document any pooling of roles.
+Use a burgundy outline and translucent fill for the player, with a labeled dashed ring at the 50th percentile. Hovering a vertex or axis label first shows only the metric name and formula. After five continuous seconds on that target, add the definition, observed value, unit, cohort median, percentile and sample size. Leaving cancels the timer. Keyboard focus follows the same timing. Tap, click or press Enter for immediate details. Escape dismisses the card. Show the direction for lower-is-better measures. State league, season, role and minimum minutes above the comparison. Document any pooling of roles.
 
 **Proposed first model** — choose one auditable measure per supported axis, orient each so a higher percentile means stronger performance, then average the percentiles with equal default weights. For custom weights, divide the sum of weighted percentiles by the sum of weights. Show the result on a 0–100 scale. Label it as a relative score within the cohort.
 
@@ -124,7 +132,20 @@ Use a burgundy outline and translucent fill for the player, with a labeled dashe
 
 Open a dialog around 85–90% of the viewport width over a dimmed page. Keep the player, club, role, rating and close control visible. Start with a two-column chart grid and stack it on narrow screens. Support keyboard navigation, Escape, focus return and restoration of the same filters, row and scroll position.
 
-Start with **Overview** and **Match Log** for everyone. Suggested role tabs include Shooting, Passing and Movement for forwards, Passing and Creativity for midfielders, Defending and Distribution for defenders, and Shot Stopping, Distribution and Positioning for goalkeepers. Show only tabs supported by the data. Clearly identify the selected match range.
+Proposed field inventory. Show only verified fields and identify the selected match range. Keep the six radar inputs available alongside the supporting fields below. Detail-only measures do not affect the rating.
+
+- **Overview** includes appearances, starts, minutes, role percentile comparisons and trends.
+- **Match Log** includes date, opponent, home or away, result, participation, minutes, available match-level role measures and BPS when recorded. Mark missed games separately.
+
+| Role | Detail tabs and candidate fields |
+| --- | --- |
+| ST | Shooting — goals, penalties scored and taken, shots, shots on target, accuracy, conversion, xG, npxG per non-penalty shot. Link-up — box touches, assists, key passes, lay-offs, aerial attempts and wins. |
+| LW / RW | Shooting — goals, shots, shots on target, npxG. Carrying — take-ons attempted and won, success %, progressive carries, carries into the box. Creation — assists, xA, key passes, progressive passes, passes into the box, attempted and accurate crosses, cross accuracy. |
+| CM | Passing — attempts, completions, completion %, progressive passes, final-third passes, long pass accuracy. Creation — key passes, assists, xA. Retention and defending — touches, dispossessions, miscontrols, recoveries, tackles, interceptions. |
+| DM | Ball winning — tackles won, interceptions, recoveries, ground and aerial duel attempts and wins, fouls. Distribution — attempts, completions, progressive passes, final-third passes, long pass accuracy, dispossessions. |
+| LB / RB | Defending — tackles won, dribblers faced and stopped, interceptions, recoveries, blocked crosses. Delivery — crosses attempted and completed, accuracy, key passes, assists, xA, passes into the box, progressive carries. |
+| CB | Defending — ground and aerial duel attempts and wins, tackles won, interceptions, shots blocked, clearances, errors leading to shots. Distribution — passes attempted and completed, progressive passes, long passes attempted and completed. |
+| GK | Shot stopping — shots on target faced, saves, save %, goals conceded, PSxG, goals prevented, clean sheets. Area control — crosses faced and stopped, defensive actions outside the box. Distribution — short and long pass attempts, completions and completion rates. |
 
 | Question | Proposed interactive chart |
 | --- | --- |
@@ -148,7 +169,7 @@ Event locations support an **Activity Map** or a specifically labeled touch, pas
 
 A future **Add to My XI** action could pin player names to a separate formation view. Decide on formation, duplicate selections and role eligibility later. The core scouting journey must work without squad building.
 
-## Next steps
+## Archived next steps
 
 1. Review the local preview with Haoyu, especially the toy silhouettes, expanded row, weight editor and ESPN shot chart. The first version uses club initials on original shields and a shared cartoon portrait.
 2. Verify source permissions and refresh conventions before publication. Review manual role labels against observed formations, including transfers and new players. Investigate stable identifiers for cross-provider joins.

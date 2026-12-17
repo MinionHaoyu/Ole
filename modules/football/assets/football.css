@@ -5,7 +5,7 @@
 .fb-head{padding:16px 24px;margin-bottom:20px}
 .fb-head h1,.fb-sheet h2{font:800 36px/1 var(--display);letter-spacing:-1px;margin:4px 0 0;text-transform:uppercase}
 .fb-head strong{margin-right:auto;border-left:1px solid var(--line);padding-left:22px;margin-left:12px}
-.fb-head strong span{color:var(--red);background:linear-gradient(transparent 62%,var(--mark) 62%)}
+.fb-head strong>span:last-child{color:var(--red);background:linear-gradient(transparent 62%,var(--mark) 62%)}
 #football-search{width:28%;min-width:200px}
 .fb-columns{display:grid;grid-template-columns:35% minmax(0,1fr);gap:20px;align-items:start}
 .fb-columns aside{border:6px solid #744120;padding:7px;background:url(/assets/wood.jpg);border-radius:15px;box-shadow:var(--depth),inset 0 1px 3px #fff9;max-width:100%}
@@ -38,17 +38,16 @@
 .fb-filters>div:first-child{flex:1.35}
 .fb-sheet details{margin:12px 0;font-size:14px}
 .fb-sheet summary,.fb-sheet a{cursor:pointer;font-weight:600;color:var(--red)}
-.fb-sheet :is(.fb-filters,details) button,.fb-sheet .fb-close{border:1px solid var(--line);background:transparent;border-radius:4px;padding:7px 12px}
-.fb-sliders,.fb-plots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.fb-row{display:grid;grid-template-columns:1.65fr .39fr 1.38fr 1fr .48fr .55fr 18px;align-items:center;gap:6px;text-align:left;background:none;border:0;border-bottom:1px solid #bcb7a890;width:100%;padding:12px 2px}
+.fb-sheet :is(.fb-filters,details) button{border:1px solid var(--line);background:transparent;border-radius:4px;padding:7px 12px}
+.fb-sliders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.fb-row{display:grid;grid-template-columns:minmax(0,1.4fr) 58px minmax(0,1.2fr) 90px 46px 48px 16px;align-items:center;gap:6px;text-align:left;background:none;border:0;border-bottom:1px solid #bcb7a890;width:100%;padding:12px 2px}
 #football-room button.fb-row{font-size:14px;min-height:62px}
 .fb-row>span{display:flex;align-items:center;gap:6px;min-width:0;overflow-wrap:anywhere}
 .fb-row>span:first-child{font-weight:650}
 .fb-row small{display:block;color:var(--quiet);font:11px var(--mono)}
 .fb-row i{font-style:normal}
-.fb-row>span:nth-child(3) i{flex:none;clip-path:polygon(0 0,100% 0,96% 74%,50% 100%,4% 74%);width:29px;height:31px;color:white;text-align:center;font:700 10px/26px var(--mono)}
 .fb-row>span:nth-child(4){gap:2px}
-.fb-row>span:nth-child(4) i{font:700 10px/22px var(--mono);border-radius:2px;text-align:center;width:14px;color:white}
+button.fb-row>span:nth-child(4) i{font:700 10px/22px var(--mono);border-radius:2px;text-align:center;width:14px;color:white}
 .fb-W{background:#267451}.fb-L{background:#ad3c42}.fb-row i.fb-D{background:#efd184;color:#463410!important}
 .fb-row>b{color:var(--red);font-size:16px}
 .fb-row>span:last-child{font-size:19px;color:var(--red)}
@@ -61,22 +60,17 @@
 .fb-profile>div:nth-child(2){text-align:center;min-width:0}
 #football-room .fb-more{background:var(--red);font-weight:600;color:white;padding:10px;border:0;border-radius:4px;width:100%}
 .fb-sheet footer{margin-top:24px;color:var(--quiet);font-size:13px}
-.fb-profile dialog{background:var(--paper);width:min(90vw,1100px);border:none;padding:28px;color:var(--ink)}
-.fb-profile dialog::backdrop{background:#15151099;backdrop-filter:blur(4px)}
-.fb-profile .fb-close{float:right;margin-left:12px}
-.fb-plots{margin-top:16px}
-.fb-plots>div{min-width:0;padding:10px;background:#fffdf6}
-.fb-log{max-height:320px;overflow:auto}
 @container(max-width:670px){
-.fb-row>span:nth-child(3) span{display:none}
-.fb-row{grid-template-columns:1.8fr .44fr .5fr 88px .5fr .65fr 16px}
+.fb-row .fb-club-name{display:none}
+.fb-row{grid-template-columns:minmax(0,1fr) 57px 44px 85px 42px 47px 14px}
 .fb-profile{grid-template-columns:1fr 1fr;gap:8px}
 .fb-profile>div:first-child{grid-column:1/-1}
-.fb-profile img{float:left;margin-right:12px}
+.fb-profile .fb-portrait{float:left;margin-right:12px}
 }
 @container(max-width:455px){
-.fb-row{grid-template-columns:minmax(0,1fr) 34px 82px 34px 16px;gap:3px}
-.fb-row>span:nth-child(2),.fb-row>span:nth-child(5),.fb-row>span:first-child>small{display:none}
+.fb-row{grid-template-columns:minmax(0,1fr) 39px 82px 41px 14px;gap:3px}
+.fb-row>span:nth-child(2),.fb-row>span:nth-child(5){display:none}
+.fb-row>span:first-child>small{flex:none}
 .fb-row>span:nth-child(3){font-size:10px}
 .fb-th{font-size:10px}
 .fb-filters{display:grid;grid-template-columns:1fr 1fr}
@@ -90,21 +84,14 @@
 .fb-head{flex-wrap:wrap;padding:14px}
 .fb-head strong{margin:0;padding:0;border:none}
 #football-search{width:100%}
-.fb-plots{grid-template-columns:100%}
-.fb-profile dialog{padding:12px;width:95vw}
 }
-.fb-plots>.fb-log{grid-column:1/-1}
 .fb-board button:nth-of-type(4) .fb-toy{clip-path:inset(4% 1% 0 0)}
 .fb-board button:nth-of-type(6) .fb-toy{clip-path:inset(3% 4% 1% 0)}
 .fb-board button:nth-of-type(7) .fb-toy{clip-path:inset(3% 3% 0 0)}
 .fb-board button:nth-of-type(8) .fb-toy{clip-path:inset(2% 2% 0 1%)}
-.fb-sheet .fb-row>span:nth-child(3) i{font-weight:700}
-.fb-profile dialog h2{display:block}
-.fb-profile .fb-close{position:sticky;top:0;background:var(--paper)!important;z-index:3}
 .fb-sliders .rc-slider-track{background:var(--red)}
 .fb-sliders .rc-slider-handle,.fb-sliders .rc-slider-dot-active{border-color:var(--red)}
 .fb-sliders label>span{font-weight:600}
-.fb-profile dialog .fb-log{max-height:260px}
 
 /* Only the roster scrolls on desktop. Let the shared header set its own height. */
 @media(min-width:901px) and (min-height:540px){
@@ -130,4 +117,187 @@
   .fb-sheet h2{font-size:25px;padding-bottom:8px;margin-bottom:8px}
   .fb-sheet details{margin:8px 0}
   .fb-board b{font-size:10px;padding:1px 6px}
+}
+
+.fb-radar .polar .angularaxistick text,.fb-radar .polar .point{
+  pointer-events:all!important;cursor:help
+}
+.fb-radar .polar .point{stroke:transparent!important;stroke-width:10px!important}
+.fb-radar .angularaxistick text:focus-visible{outline:2px solid #99253b}
+#football-tip{
+  position:fixed;z-index:1000;pointer-events:none;box-sizing:border-box;
+  max-width:min(290px,calc(100vw - 16px));padding:12px 15px;border-radius:9px;
+  background:#fffbef;color:#37382e;border:1px solid #d8cbb0;
+  box-shadow:0 5px 20px #26160d30;font:13px/1.5 system-ui;font-variant-numeric:tabular-nums
+}
+#football-tip strong,#football-tip span,#football-tip small{display:block;white-space:pre-wrap}
+#football-tip strong{font-size:15px;color:#99253b}
+#football-tip p{margin:7px 0;border-top:1px solid #ded3bf;padding-top:7px}
+#football-tip small{color:#23604a;margin-top:6px}
+.fb-th span{font-size:10px}
+
+/* The player report pairs a dark, radial profile with a paper match sheet. */
+.fb-profile .fb-report{
+  width:min(1060px,95vw);max-width:none;max-height:94dvh;padding:0 24px;
+  border:0;border-radius:9px;box-shadow:0 15px 75px #16131066;
+  background:var(--noise),var(--paper);color:var(--ink);overscroll-behavior:contain;
+  font:14px/1.35 "Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums
+}
+.fb-report::backdrop{background:#171513b8;backdrop-filter:blur(5px)}
+.fb-bio{display:grid;grid-template-columns:54px minmax(0,1fr) repeat(3,auto) 34px;
+  gap:20px;align-items:center;padding:16px 0;border-bottom:2px solid #34322d;
+  position:sticky;top:0;background:var(--noise),var(--paper);z-index:6}
+.fb-bio img{width:54px}
+.fb-report .fb-bio h2{display:block;letter-spacing:-.03em;margin:0 0 4px;padding:0;border:0;
+  font:750 30px/1.05 var(--display);text-transform:none;overflow-wrap:anywhere}
+.fb-bio>div:nth-child(2){font-size:13px}
+.fb-kpi{text-align:right;border-left:1px solid #dbd3c4;padding-left:20px}
+.fb-kpi small,.fb-controls label[for]{display:block;font-size:11px;font-weight:600;color:var(--quiet)}
+.fb-kpi strong,.fb-titleline strong,.fb-slice strong{display:block;font-weight:700;letter-spacing:-.035em;line-height:1.12}
+.fb-kpi strong{font-size:23px;margin-top:4px}
+.fb-red,.fb-kpi:nth-child(5) strong{color:var(--red)}
+.fb-green{color:#23604a}
+#football-room .fb-close{width:34px;height:34px;background:transparent;border:1px solid #cec7b8;
+  border-radius:50%;font:400 24px/1 Arial}
+#football-room .fb-close:hover{background:#e5dece}
+.fb-controls{display:flex;align-items:end;gap:15px;padding:12px 0 16px}
+.fb-controls>div:not(.fb-tabs){width:min(24%,226px);min-width:0}
+.fb-controls label[for]{margin-bottom:3px}
+.fb-tabs{display:flex;gap:3px;padding:3px;background:#e7e0d2;border-radius:6px;margin-right:auto}
+.fb-tabs label{cursor:pointer;font-size:14px;font-weight:600;padding:9px 16px;border-radius:4px;position:relative}
+.fb-tabs input{position:absolute;opacity:0;width:1px;height:1px}
+.fb-tabs label:has(:checked){background:var(--red);color:white;box-shadow:0 1px 3px #22130933}
+.fb-tabs label:has(:focus-visible){outline:2px solid #187bb2}
+.fb-tabs label:has(:disabled){opacity:.45;cursor:default}
+.fb-panels{display:grid;grid-template-columns:1fr 1.06fr;gap:14px}
+.fb-panels>div,.fb-breakdown>section{min-width:0}
+.fb-panels h3{margin:0;font:700 18px/1.3 "Helvetica Neue",Arial,sans-serif;letter-spacing:-.025em}
+.fb-report .fb-muted,.fb-wheel-note,.fb-source{font-size:12px;line-height:1.45;color:var(--quiet)}
+.fb-breakdown{display:grid;gap:12px}
+.fb-chart,.fb-breakdown section{padding:14px 18px}
+.fb-breakdown section{background:#fffdf7;border:1px solid #e1dacc;border-radius:6px}
+.fb-titleline,.fb-source,.fb-legend{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.fb-titleline strong{font-size:23px;color:var(--red)}
+.fb-titleline{margin-bottom:3px}
+.fb-source{padding:13px 0}
+.fb-rose{border-radius:6px;background:var(--noise),#242120;color:#fffaf2;padding:18px;
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center}
+.fb-panels .fb-chart-title{
+  display:flex;align-items:center;gap:9px;min-width:0;
+  font:650 18px/1.14 var(--display);letter-spacing:.035em;text-transform:uppercase
+}
+.fb-chart-title span{
+  color:#202b33;padding:4px 17px 4px 9px;overflow-wrap:anywhere;
+  background:var(--noise),linear-gradient(93deg,#c0d8e9 5%,#cadfea 76%,#cadfeac9 90%,#cadfea00);
+  clip-path:polygon(0 3%,98% 0,100% 95%,1% 100%)
+}
+.fb-chart-title:after{
+  content:'';width:6px;height:6px;flex:none;margin-right:4px;
+  border-top:2px solid;border-right:2px solid;transform:rotate(45deg);opacity:.8
+}
+/* The comparison sheets share the same stock, heading and fine rules. */
+.fb-chart{
+  background:var(--noise),linear-gradient(110deg,#f1ede0,#e9e5d6 78%,#e5e0d1);
+  color:#332f26;border:1px solid #c8c2b2;border-radius:2px;
+  box-shadow:inset 0 1px #fffcf4,inset 0 0 11px #7965400d,0 2px 2px #44382429,0 4px 8px #48371c17
+}
+.fb-chart .fb-titleline{border-bottom:1px solid #aba48f;padding-bottom:8px;margin:0;gap:5px 12px}
+.fb-chart .fb-titleline>span,.fb-legend{
+  font:600 16px/1.15 var(--display);letter-spacing:.01em
+}
+.fb-chart .fb-titleline>span{font-weight:500;color:#4e493e}
+.fb-chart>.fb-legend{border-top:1px solid #bdb6a3;padding-top:9px}
+.fb-legend{gap:6px 16px}
+.fb-legend b{display:flex;align-items:center;font-weight:650}
+.fb-legend b:before{content:'';width:15px;border-top:3px solid;margin-right:6px}
+.fb-legend b.fb-green:before{border-top-style:dotted}
+.fb-legend>span{font-size:15px;color:#595344}
+.fb-wide{grid-column:1/-1}
+
+/* Shade across each bar, leaving the measured horizontal endpoints unchanged. */
+.fb-wide .barlayer .point path{filter:drop-shadow(0 2px 1px #2b201c4a)}
+.fb-wide .barlayer .trace:nth-child(1) path{fill:url(#fb-burgundy) #9b2941 !important}
+.fb-wide .barlayer .trace:nth-child(2) path{fill:url(#fb-pine) #23604a !important}
+.fb-wide .fb-legend b:before{border:0;border-radius:1px;height:9px;background:currentColor}
+.fb-chart:has(.polar) .fb-green:before{border-top-style:solid}
+.fb-chart .polar :is(.angularaxistick,.radial-axis) text{
+  paint-order:stroke;stroke:#ede9da!important;stroke-width:3px!important;stroke-linejoin:round
+}
+.fb-chart .polar .radial-axis text{font-weight:600}
+.fb-wide .bartext{translate:2px 0}
+.fb-rose .fb-muted,.fb-wheel-note{color:#d3cbc5;margin-top:4px}
+.fb-wheel{width:100%;max-width:425px;position:relative;aspect-ratio:1.26;container-type:inline-size;margin:auto}
+.fb-wheel img{cursor:pointer;clip-path:circle(50%);position:absolute;width:52%;left:24%;top:50%;transform:translateY(-50%)}
+#football-room .fb-slice{position:absolute;width:24%;background:none;border:0;
+  padding:5px 1px;color:#fdf8f0;border-radius:5px;text-align:center;transform:translate(-50%,-50%)}
+.fb-slice strong{font-size:clamp(17px,5.6cqw,25px)}
+.fb-slice span{display:block;font-size:clamp(11px,3.1cqw,14px);line-height:1.18;margin-top:3px;color:#ded6cf}
+#football-room .fb-slice:is(:hover,[aria-pressed=true]){background:#ffffff10;color:#ffacba}
+#football-room .fb-slice[aria-pressed=true] span{color:#ffbdc8}
+.fb-slice.s0,.fb-slice.s2{left:71%}
+.fb-slice.s3,.fb-slice.s5{left:29%}
+.fb-slice.s0,.fb-slice.s5{top:10%}
+.fb-slice.s2,.fb-slice.s3{top:90%}
+.fb-slice.s1{left:88%;top:50%}
+.fb-slice.s4{left:12%;top:50%}
+@media(max-width:850px){
+  .fb-profile .fb-report{padding:0 14px}
+  .fb-bio{gap:10px}
+  .fb-kpi{padding-left:10px}
+  .fb-panels{grid-template-columns:minmax(0,1fr)}
+  .fb-controls{flex-wrap:wrap;gap:8px}
+  .fb-controls>div:not(.fb-tabs){flex:1;min-width:145px}
+  .fb-tabs{width:100%}
+  .fb-tabs label{flex:1;text-align:center;padding:9px 3px}
+}
+@media(max-width:620px){
+  .fb-bio{grid-template-columns:42px 1fr 1fr 1fr 32px;padding:10px 0;gap:10px 4px}
+  .fb-bio img{width:38px}
+  .fb-bio>div:nth-child(2){grid-column:2/5;font-size:11px}
+  .fb-report .fb-bio h2{font-size:23px}
+  .fb-bio .fb-close{grid-area:1/5}
+  .fb-kpi{text-align:center;grid-row:2;padding:0}
+  .fb-kpi:nth-child(3){grid-column:1/3;border:0}
+  .fb-kpi:nth-child(5){grid-column:4/6}
+  .fb-kpi strong{font-size:19px}
+  .fb-chart,.fb-rose,.fb-breakdown section{padding:12px 8px}
+  .fb-chart.fb-wide{padding:14px 12px}
+  .fb-panels .fb-chart-title{font-size:16px;gap:5px}
+  .fb-chart .fb-titleline>span,.fb-legend>span{font-size:14px}
+  .fb-legend b:before{width:10px;margin-right:4px}
+  .fb-wheel{aspect-ratio:1.06;margin:5px auto}
+  .fb-slice span{overflow-wrap:anywhere}
+  .fb-legend{gap:5px;font-size:14px}
+  .fb-titleline strong{font-size:19px}
+}
+.fb-titleline small{font-size:12px;letter-spacing:0;font-weight:600}
+
+/* Sorting and club identities */
+.fb-row.fb-th{padding-block:3px}
+#football-room .fb-th button{display:inline-flex;align-items:center;gap:3px;border:0;
+  background:none;padding:9px 0;white-space:nowrap;font:700 12px/1.2 var(--mono);
+  letter-spacing:.04em;text-transform:uppercase}
+#football-room .fb-th button:is(:hover,[aria-pressed=true]){color:var(--red)}
+.fb-th button i{font:12px/1 Arial;opacity:.72}
+.fb-th button[aria-pressed=true] i{opacity:1;font-weight:bold}
+.fb-th>span:first-child{gap:8px}
+.fb-badge{display:inline-grid;place-items:center;width:30px;height:30px;flex:none;vertical-align:middle}
+.fb-badge em,.fb-badge img{grid-area:1/1}
+.fb-badge em{font:700 10px var(--mono);color:var(--quiet)}
+.fb-badge:has(img:not([hidden])) em{visibility:hidden}
+#football-room .fb-badge img{width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;float:none;margin:0}
+.fb-head .fb-badge{width:42px;height:42px}
+.fb-portrait{position:relative;width:fit-content;line-height:0}
+.fb-portrait .fb-badge{position:absolute;bottom:-1px;right:-4px;background:var(--paper);
+  border-radius:50%;padding:3px;box-shadow:0 1px 3px #0002}
+.fb-bio .fb-badge{width:24px;height:24px}
+.fb-legend .fb-badge{width:23px;height:23px;margin-right:6px}
+@container(max-width:455px){
+  #football-room .fb-th button{font-size:10px;gap:1px}
+  .fb-th button i{font-size:10px}
+}
+@media(max-width:620px){
+  .fb-head strong{gap:5px}
+  .fb-head .fb-badge{width:31px;height:31px}
+  .fb-bio .fb-badge{width:19px;height:19px;padding:2px}
 }

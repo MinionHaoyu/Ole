@@ -1,6 +1,6 @@
 # Application architecture
 
-The boxing branch runs a shared Dash application in app.py. The home page and boxing dashboard are active. Football serves the Scouting Room from its own local snapshots. A missing football snapshot leaves the other pages available.
+The main branch runs a shared Dash application in app.py. The home page and boxing dashboard are active. Football serves the Scouting Room from its own local snapshots. A missing football snapshot leaves the other pages available.
 
 ## Data flow
 
@@ -29,11 +29,10 @@ Use Python 3.12 in a virtual environment at the repository root.
     python -m pip install -r requirements.txt
     python -m modules.boxing.data_pipeline
     python -m modules.football.data_pipeline
-    python -m modules.football.shots
     python app.py
 
-The football import creates an ignored football.db. The optional shots command creates shots.db for the latest finished gameweek. See the [football data notes](docs/FOOTBALL_SPEC.md) for provenance and limitations. The existing Render build still imports only boxing. Review provider permissions before public football deployment.
+Set SOCCER_DATA_API_KEY in the environment or root .env before running the football import. It creates an ignored soccer.db and .soccer-data/ cache. Use --offline with a complete local cache. The former FPL and ESPN files are isolated from the current UI. See the [football data notes](docs/FOOTBALL_SPEC.md) for provenance and limitations. The live Render build imports both sports. Set SOCCER_DATA_API_KEY in the service environment. Keep database files and cached API responses out of Git.
 
 Open http://127.0.0.1:8050/ and select Boxing. The host calls `modules.boxing.app.layout()` on entry and registers `register_callbacks(app)` once. It serves the scoped boxing stylesheet separately. The sport owns its ignored SQLite snapshot at `modules/boxing/bcdi.db`. On the December 16 sample, searching Mayweather returns 94.62 points. Reset, select one division and set both bounds to 100 to clear all charts.
 
-Render builds the boxing branch with the commands in render.yaml. Each build fetches public records and creates a new snapshot. Failed imports must fail the build. OLE_READ_ONLY=1 disables visitor refreshes on the public preview. The /healthz endpoint checks for ranked data. No local database is uploaded. A fresh deployment requires Open Boxing to be reachable.
+The existing Render service follows main using its dashboard settings. The older render.yaml describes the boxing-only setup. The optional legacy shot import is unused by the current page. Each build fetches public records and creates a new snapshot. Failed imports must fail the build. OLE_READ_ONLY=1 disables visitor refreshes on the public preview. The /healthz endpoint checks for ranked data. No local database is uploaded. A fresh deployment requires Open Boxing to be reachable.

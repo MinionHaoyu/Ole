@@ -7,9 +7,11 @@ from dash import Input, Output, State, ctx, dcc, html, no_update
 import pandas as pd
 import plotly.graph_objects as go
 
-from .analysis import AXES, LABELS, rank
-from .data_pipeline import DB
-from .pitch import samples, pitch
+from .analysis import AXES, LABELS, RATIOS, EXPOSURE, rank
+from .soccer_data import DB
+from .badges import source
+from .profile_charts import (RED, NAMES, comparisons, distribution, formatted,
+                             match_form, metric_label, rose)
 
 ROLES = {
     'ST': ('Strikers', 50, 12), 'LW': ('Left wingers', 17, 25),
@@ -18,15 +20,79 @@ ROLES = {
     'RB': ('Right backs', 83, 63), 'CB': ('Centre backs', 50, 70),
     'GK': ('Goalkeepers', 50, 89)
 }
-COLORS = dict(zip('ARS AVL BOU BRE BHA CHE COV CRY EVE FUL HUL IPS LEE LIV MCI MUN NEW NFO TOT SUN'.split(),
-                  'c53032 862b4f a92430 ce3041 2263ad 214aa0 427898 244893 23479e 343637 9a610e 2253ac 886a13 b5122b 387799 b5292f 343637 c72834 27355e b5233a'.split()))
-RED, GREEN = '#99253b', '#23604a'
+# (heading, menu label, default ascending)
+SORTS = {
+    'rating': ('Olé!', 'Olé! Rating', False),
+    'place': ('#', 'Rank', True),
+    'name': ('Player', 'Player', True),
+    'starts': ('Starts', 'Starts', False),
+    'club': ('Club', 'Club', True),
+    'form_points': ('Last 5', 'Last 5 points', False),
+    'minutes': ('Min', 'Minutes', False),
+    'first': ('', 'Primary stat', False),
+}
+
+
+def sort_options():
+    return {key+suffix: f'{label} {"↑" if asc else "↓"}'
+            for key, (_,label,default) in SORTS.items()
+            for suffix,asc in [('',default), ('-reverse',not default)]}
+
+
+def order_roster(group, sort):
+    key = sort.removesuffix('-reverse')
+    asc = SORTS[key][2] != sort.endswith('-reverse')
+    if key == 'form_points':
+        points = {'W':3, 'D':1, 'L':0}
+        group = group.assign(form_points=group.form.map(
+            lambda form: sum(points[result] for result, _ in json.loads(form))))
+    columns = list(dict.fromkeys([key,'rating','name']))
+    def sort_key(values):
+        if values.name == 'name':
+            return values.str.normalize('NFKD').str.replace(r'[\u0300-\u036f]', '', regex=True).str.casefold()
+        return values
+
+    return group.sort_values(columns, ascending=[asc]+[col == 'name' for col in columns[1:]],
+                             key=sort_key)
+
+
+def roster_header(sort):
+    def heading(key):
+        text, label, default = SORTS[key]
+        active = sort.removesuffix('-reverse') == key
+        asc = default != sort.endswith('-reverse')
+        target = key + '-reverse' if sort == key else key
+        direction = 'ascending' if (default == (target == key)) else 'descending'
+        hint = 'Club points over five games (W 3, D 1, L 0)' if key == 'form_points' else label
+        return html.Button([text, html.I(('↑' if asc else '↓') if active else '↕',
+                                         **{'aria-hidden':'true'})],
+                           title=hint, **{'data-sort':target, 'aria-pressed':str(active).lower(),
+                           'aria-label':f'Sort by {label}, {direction}'})
+    return html.Div([html.Span([heading('place'),heading('name')]),
+                     *[html.Span(heading(key)) for key in ('starts','club','form_points','minutes','rating')],
+                     html.Span()], className='fb-row fb-th')
+
+
+def badge(code, label):
+    url = source(code)
+    return html.Span([html.Em(code, **{'aria-hidden':'true'}),
+                      html.Img(src=url, alt='', referrerPolicy='no-referrer') if url else None],
+                     title=label, className='fb-badge', **{'aria-label':label, 'role':'img'})
+
+
+def portrait(player):
+    return html.Div([html.Img(src='/football-assets/avatar.svg', alt=''),
+                     badge(player.abbr, player.club)], className='fb-portrait')
 
 
 def snapshot():
     with closing(sqlite3.connect(DB.as_uri() + '?mode=ro', uri=True)) as db:
         return (pd.read_sql('SELECT * FROM football_players', db, index_col='id'),
                 pd.read_sql('SELECT * FROM football_meta', db).iloc[0])
+
+
+def eligible_players(players):
+    return pd.concat([rank(players, r, 90, [1]*6)[0] for r in AXES])
 
 
 def board():
@@ -56,124 +122,204 @@ def layout():
         html.Section([
             html.Div([html.Div('Section 01  /  The scouting room', className='eyebrow'),
                       html.H1('Football')]),
-            html.Strong(['Premier League', html.Span(meta.season)]),
+            html.Strong([badge('PL','Premier League'), 'Premier League', html.Span(meta.season)]),
             dcc.Dropdown(id='football-search', placeholder='Search a player…',
                          options=[{'label': f'{p["name"]} · {p.role}', 'value': i}
-                                  for i, p in players.sort_values('name').iterrows()])
+                                  for i, p in eligible_players(players).sort_values('name').iterrows()])
         ], className='leaf fb-head'),
         html.Div([html.Aside([board(), html.P('Select a position to explore the league.')],
                              **{'aria-label': 'Choose a position'}),
                   html.Section([
                       html.Div(id='football-title'),
-                      html.Div([dropdown('sort', {'rating':'Olé! Rating', 'minutes':'Minutes',
-                                                   'first':'Primary stat', 'total_points':'FPL points'}, 'rating'),
+                      html.Div([dropdown('sort', sort_options(), 'rating'),
                                 dropdown('minimum', [{'label': f'{v}+ min', 'value':v} for v in [90, 450, 900, 1350, 1800]], 450),
                                 dropdown('units', {'rate':'Per 90', 'sum':'Totals'}, 'rate'),
                                 html.Button('Reset', id='football-reset')], className='fb-filters'),
                       html.Details([html.Summary('Rating weights'),
-                                    html.P('Weights apply to per-90 percentiles within this position and minutes filter. Lower goals conceded ranks higher. Ties share a rank. Switching positions resets the weights.'),
+                                    html.P('Compare six percentiles within a position and minutes filter. Counts use per 90, percentages keep their original units. Lower goals conceded ranks higher. Ties share a rank. Switching positions resets the weights.'),
                                     html.Div([html.Label([html.Span(id=f'football-label{i}'),
                                               dcc.Slider(0, 5, 1, value=1, updatemode='drag', id=f'football-w{i}')])
                                               for i in range(6)], className='fb-sliders'),
                                     html.Button('Equal weights', id='football-equal')]),
                       html.Div([
                           html.Div(id='football-results'),
-                          html.Footer([html.A('Fantasy Premier League', href='https://fantasy.premierleague.com/help/faqs'),
+                          html.Footer([html.A('Soccer Data', href='https://soccer-data.co/competitions/premier-league'),
                                        f' · {meta.fixtures} matches · Updated {meta.updated[:10]} UTC',
-                                       html.P('Players with 90+ minutes and an assigned role. FPL forwards and keepers use ST and GK. Other positions are editorial. Last 5 shows club results, oldest first. BPS is the latest recorded Fantasy Bonus Points System score. CBI counts clearances, blocks and interceptions.')])
+                                       html.P('Choose a player to compare six measures. Positions are editorial. Last 5 shows club results, oldest first. Missing measures and undefined ratios are excluded. Small samples can produce extreme rates.')])
                       ], className='fb-scroll', tabIndex=0, role='region',
                          **{'aria-label': 'Player list'})
                   ], className='leaf fb-sheet')], className='fb-columns')
     ], id='football-room')
 
 
-def chart(fig, height=270):
-    fig.update_layout(template='plotly_white', paper_bgcolor='rgba(0,0,0,0)',
-                      plot_bgcolor='rgba(0,0,0,0)', font_color='#37382e',
-                      margin=dict(t=15, b=44, l=48, r=18), height=height, showlegend=False)
-    return dcc.Graph(figure=fig, config={'displayModeBar': False}, responsive='auto',
-                     style={'minWidth': 0})
+DESCRIPTIONS = {
+    'expected_goals': 'Shot quality summed over recorded attempts.',
+    'expected_assists': 'Estimated assist value, using only appearances with recorded xA.',
+    'goals_conceded': 'Team goals allowed in full games with one goalkeeper. Lower is better ↓',
+    'clean_sheets': 'Full games with one goalkeeper and no goals allowed.',
+    'save_pct': 'Uses only full games with a single goalkeeper. Own goals may affect this estimate.',
+    'aerials': 'Aerial contests won. The provider does not report all attempts.',
+    'dribbles': 'Successful attempts to take on an opponent.',
+    'accurate_crosses': 'Crosses that reached a teammate.',
+    'completed': 'Passes that reached a teammate.',
+    'key_passes': 'Passes leading to a shot.',
+    'recoveries': 'Times the player regained possession.',
+    'conversion': 'Percentage of shots that resulted in a goal.',
+}
 
 
-def radar(values, raw, medians):
+def radar(values, raw, medians, role, count):
     fig = go.Figure()
-    for series, color in [([50]*6, '#878778'), (values.tolist(), RED)]:
-        fig.add_trace(go.Scatterpolar(
-            r=series + series[:1], theta=[LABELS[k] for k in values.index] + [LABELS[values.index[0]]],
-            line=dict(color=color, dash='dot' if color != RED else 'solid'),
-            mode='lines+markers' if color == RED else 'lines',
-            fill='toself' if color == RED else 'none', fillcolor='rgba(153,37,59,.18)',
-            customdata=[[raw[k], medians[k]] for k in [*values.index, values.index[0]]],
-            hoverinfo='skip' if color != RED else None,
-            hovertemplate=('%{theta} · %{r:.0f} percentile<br>Per 90: %{customdata[0]:.2f}'
-                           '<br>Median: %{customdata[1]:.2f}<extra></extra>') if color == RED else None))
+    labels = [LABELS[k] for k in values.index]
+    fig.add_trace(go.Scatterpolar(
+        r=values.tolist() + [values.iloc[0]], theta=labels + labels[:1],
+        line=dict(color=RED, width=2.2), mode='lines+markers', marker_size=5,
+        fill='toself', fillcolor='rgba(153,37,59,.18)', hoverinfo='skip'))
     fig.update_layout(polar=dict(bgcolor='rgba(0,0,0,0)', radialaxis=dict(range=[0,100],
                       showticklabels=False, dtick=25), angularaxis=dict(rotation=90,
                       direction='clockwise', tickfont_size=10)))
-    graph = chart(fig, 220)
-    fig.update_layout(margin=dict(l=54, r=54, t=22, b=22))
-    return graph
+    fig.update_layout(template='plotly_white', paper_bgcolor='rgba(0,0,0,0)',
+                      showlegend=False, height=220)
+    graph = dcc.Graph(figure=fig, config={'displayModeBar':False})
+    fig.update_layout(margin=dict(l=70, r=70, t=22, b=22))
+    graph.config['staticPlot'] = True
+    cards = []
+    for key in values.index:
+        title = 'Chance Creation' if key == 'expected_assists' else LABELS[key]
+        formula = RATIOS[key] + ' × 100' if key in RATIOS else (
+            LABELS[key] + (' ÷ covered minutes × 90' if key in EXPOSURE else ' ÷ minutes × 90'))
+        cards.append(dict(title=title, formula=formula, unit='%' if key in RATIOS else '/ 90',
+                          description=DESCRIPTIONS.get(key, 'Recorded by Soccer Data.'),
+                          player=f'{raw[key]:.2f}', median=f'{medians[key]:.2f}',
+                          percentile=f'{values[key]:.0f}', cohort=f'{ROLES[role][0]} · {count} eligible · Soccer Data'))
+    return html.Div(graph, className='fb-radar', **{'data-cards': json.dumps(cards)})
 
 
-def report(group, rates, pct, i, meta):
+def coverage_note(p, axes):
+    return ' · '.join(f'{LABELS[k]} based on {int(p[EXPOSURE[k]])} min'
+                      for k in axes if k in EXPOSURE and p[EXPOSURE[k]] != p.minutes)
+
+
+def graph(figure):
+    return dcc.Graph(figure=figure, config={'displayModeBar':False, 'scrollZoom':False},
+                     style={'minWidth':0})
+
+
+def chart_title(text):
+    return html.H3(html.Span(text), className='fb-chart-title')
+
+
+def comparison_panels(group, rates, pct, selected, peer, metric):
+    players = (selected, peer)
+    polar, bars, dist = comparisons(group, rates, pct, selected, peer, metric, report=True)
+
+    def legend(values=False, crests=False):
+        items = []
+        for j, style in zip(players, ('fb-red', 'fb-green')):
+            name = group.at[j, 'name']
+            text = formatted(metric, rates.at[j, metric]) if values else name
+            crest = badge(group.at[j,'abbr'], group.at[j,'club']) if crests else None
+            items.append(html.B([crest, text], className=style, title=name,
+                                **{'aria-label': f'{name} · {text}' if values else name}))
+        if values:
+            items.insert(1, html.Span('Median ' + formatted(metric, rates[metric].median())))
+        return html.Div(items, className='fb-legend')
+
+    def panel(title, note, figure, footer):
+        return html.Div([
+            html.Div([chart_title(title), html.Span(note)], className='fb-titleline'),
+            graph(figure), footer
+        ], className='fb-chart')
+
+    return [panel('Player profiles', 'Percentile · 0–100', polar, legend(crests=True)),
+            panel('Distribution', metric_label(metric), dist, legend(values=True)),
+            html.Div([html.Div([chart_title('Head-to-head'), legend()], className='fb-titleline'),
+                      graph(bars)], className='fb-chart fb-wide')]
+
+
+def personal(group, rates, pct, i, metric):
+    with closing(sqlite3.connect(DB.as_uri() + '?mode=ro', uri=True)) as db:
+        rows = pd.read_sql("""SELECT a.*, m.date, m.home, m.away
+                              FROM football_appearances a JOIN football_matches m USING(match_id)
+                              WHERE a.player_id=? ORDER BY m.date, m.match_id""", db, params=[i])
     p = group.loc[i]
-    axes = list(rates.columns)
-    log = json.loads(p.log)
-    trend = go.Figure(go.Scatter(x=[x[:10] for x, _ in log], y=[y for _, y in log],
-                      text=[x for x, _ in log], mode='lines+markers', line_color=RED,
-                      hovertemplate='%{text}<br>%{y} BPS<extra></extra>'))
-    trend.update_layout(xaxis_title='Match date', yaxis_title='BPS')
-    x, y = ('saves', 'goals_conceded') if p.role == 'GK' else (
-        ('expected_goals','goals_scored') if p.role == 'ST' else tuple(axes[:2]))
-    scatter = go.Figure(go.Scatter(x=rates[x], y=rates[y], mode='markers', text=group['name'],
-                        marker=dict(size=[13 if j == i else 8 for j in group.index],
-                                    color=[RED if j == i else GREEN for j in group.index]),
-                        hovertemplate='%{text}<br>%{x:.2f}, %{y:.2f}<extra></extra>'))
-    scatter.update_layout(xaxis_title=LABELS[x]+' / 90', yaxis_title=LABELS[y]+' / 90')
-    bars = go.Figure(go.Bar(x=pct.loc[i].tolist(), y=[LABELS[k] for k in axes],
-                            orientation='h', marker_color=GREEN))
-    bars.add_vline(x=50, line_dash='dot')
-    bars.update_layout(xaxis_range=[0,100], xaxis_title='Percentile', yaxis_automargin=True)
-    groups = samples(p, meta)
-    spatial = html.Div([html.H3(f'Shot locations · GW {meta.week}'),
-                        dcc.Graph(figure=pitch(groups), config={'displayModeBar': False}),
-                        html.Small('ESPN · Attack ↑ · Yellow marks goals. Grid shows counts. Heat shows smoothed shot density, brightest at the peak of each selection.'),
-                        None if any(k.startswith('Player') for k in groups) else
-                        html.P('No matching player shots. Showing a wider sample.')]) if groups else None
-    return html.Dialog([html.Button('Close ×', className='fb-close'), html.H2(p['name']),
-                        html.P(f'{p.club} · {p.role} · {len(group)} eligible players · Olé! {p.rating:.1f}'),
-                        html.Div([spatial, html.Div([html.H3('Match performance'), chart(trend) if log else 'No BPS records']),
-                                  html.Div([html.H3('Position peers · selected in red'), chart(scatter)]),
-                                  html.Div([html.H3('Profile vs median'), chart(bars)]),
-                                  html.Div([html.H3('Match log · BPS'), *[html.P([label, html.B(score)])
-                                            for label, score in reversed(log)]], className='fb-log')],
-                                 className='fb-plots')])
+    value = formatted(metric, rates.at[i,metric])
+    median = formatted(metric, rates[metric].median())
+    season = (formatted(metric, p[metric]) if metric in RATIOS else f'{p[metric]:g}')
+    return [
+        html.Div([chart_title('Season profile'), html.Div('Per 90 or % · Select a sector', className='fb-muted'),
+                  rose(rates.loc[i], pct.loc[i], metric), html.Div(f'Pink area shows percentile among {len(group)} {ROLES[p.role][0].lower()}.',
+                                  className='fb-wheel-note')], className='fb-rose'),
+        html.Div([
+            html.Section([html.Div([chart_title(NAMES[metric]), html.Strong(season)], className='fb-titleline'),
+                          html.Div(f'{len(rows)} appearances · '+('Match percentages' if metric in RATIOS else 'Match totals')+
+                                   ' · ● zero · × unavailable', className='fb-muted'),
+                          graph(match_form(rows,metric))]),
+            html.Section([html.Div([chart_title(metric_label(metric)),
+                                    html.Strong([html.Small('Percentile '),f'{pct.at[i,metric]:.0f}'])], className='fb-titleline'),
+                          html.Div([html.B(f'Player {value}', className='fb-red'),
+                                    f'  ·  Median {median}  ·  {len(group)} players'], className='fb-muted'),
+                          graph(distribution(rates[metric], metric, i)),
+                          html.Div('Bar height counts players. The red line marks this player.'+
+                                   (' Lower is better.' if metric=='goals_conceded' else ''),className='fb-muted')])
+        ], className='fb-breakdown')]
+
+
+def report(group, rates, i, meta):
+    p = group.loc[i]
+    peers = group.drop(index=i).sort_values('rating', ascending=False)
+    other = peers.index[0] if len(peers) else None
+    tabs = [{'label':'Player stats', 'value':'stats'},
+            {'label':'Compare players', 'value':'compare', 'disabled':other is None}]
+    return html.Dialog([
+        html.Div([portrait(p),
+                  html.Div([html.H2(p['name'], id='football-report-title'),
+                            html.Div(f'{p.club}  ·  {p.role}  ·  Premier League {meta.season}')]),
+                  *[html.Div([html.Small(label),html.Strong(value)],className='fb-kpi') for label,value in
+                    [('Minutes',f'{p.minutes:,}'), ('Position rank',f'{int(p.place)} / {len(group)}'),
+                     ('Olé! Rating',f'{p.rating:.1f}')]],
+                  html.Button('×',className='fb-close',**{'aria-label':'Close player report'})],
+                 className='fb-bio'),
+        html.Div([dcc.RadioItems(tabs,'stats',id='football-view',className='fb-tabs'),
+                  html.Div([html.Label('Compare with',htmlFor='football-peer'),
+                            dcc.Dropdown(options=[dict(label=name, value=j) for j,name in peers.name.items()],
+                                         value=other, clearable=False, disabled=other is None,
+                                         id='football-peer',placeholder='No other eligible player')],
+                           id='football-peer-field',hidden=True),
+                  html.Div([html.Label('Measure',htmlFor='football-metric'),
+                            dropdown('metric',{k:metric_label(k) for k in rates}, rates.columns[0])])],
+                 className='fb-controls'),
+        html.Div(id='football-comparisons',className='fb-panels'),
+        html.Div([f'Soccer Data  ·  {meta.updated[:10]}  ·  {ROLES[p.role][0]}  ·  {len(group)} eligible',
+                  html.Span(coverage_note(p, rates.columns))], className='fb-source')
+    ], className='fb-report', **{'aria-labelledby':'football-report-title'})
 
 
 def profile(group, rates, pct, i, unit, meta):
     p = group.loc[i]
     values = rates.loc[i] if unit == 'rate' else p
     return html.Div([
-        html.Div([html.Img(src='/football-assets/avatar.svg', alt=''), html.H3(p['name']),
-                  html.Div(f'{p.region or "—"} · {p.role}'), html.Div(p.club),
-                  html.B(f'{p.minutes:,} min · {p.starts} starts')]),
-        html.Div([radar(pct.loc[i], rates.loc[i], rates.median()), html.Small('Percentiles · dotted median')]),
+        html.Div([portrait(p), html.H3(p['name']),
+                  html.Div(p.role), html.Div(p.club),
+                  html.B(f'{p.minutes:,} min · {p.starts} starts'),
+                  html.Div(coverage_note(p, rates.columns))]),
+        html.Div([radar(pct.loc[i], rates.loc[i], rates.median(), p.role, len(group)), html.Small('Position percentiles')]),
         html.Div([html.B('Per 90' if unit == 'rate' else 'Totals'),
-                  *[html.P([LABELS[k], html.B(f'{values[k]:.2f}' if unit == 'rate' else f'{values[k]:g}')])
+                  *[html.P([LABELS[k], html.B(f'{values[k]:.1f}%' if k in RATIOS else f'{values[k]:.2f}' if unit == 'rate' else f'{values[k]:g}')])
                     for k in rates.columns],
-                  html.Button('Detailed Statistics ↗', className='fb-more')]),
-        report(group, rates, pct, i, meta)
+                  html.Button('Player stats ↗', className='fb-more')]),
+        report(group, rates, i, meta)
     ], className='fb-profile')
 
 
 def row(i, p, opened, extra):
-    log = json.loads(p.log)
     return html.Button([
         html.Span([html.Small(f'{int(p.place):02}'), html.Span([p['name'], extra])]),
-        html.Span(int(p.age) if pd.notna(p.age) else '—'),
-        html.Span([html.I(p.abbr, style={'background': '#'+COLORS.get(p.abbr, '23604a')}), html.Span(p.club)]),
+        html.Span(int(p.starts)),
+        html.Span([badge(p.abbr,p.club), html.Span(p.club,className='fb-club-name',
+                                                  **{'aria-hidden':'true'})]),
         html.Span([html.I(r, className='fb-'+r, title=match) for r, match in json.loads(p.form)]),
-        html.Span(log[-1][1] if log else '—', title=log[-1][0] if log else 'No BPS record'),
+        html.Span(int(p.minutes)),
         html.B(f'{p.rating:.1f}'), html.Span('−' if opened else '+')
     ], className='fb-row', **{'data-player': str(i), 'aria-expanded': str(opened).lower()})
 
@@ -222,19 +368,38 @@ def register_callbacks(app):
             content.append(html.P('No players meet this threshold. Lower the minutes or choose Reset.'))
         else:
             group['first'] = rates.iloc[:, 0] if unit == 'rate' else group[axes[0]]
-            if sort == 'first':
-                content.append(html.Small('Sorted by ' + LABELS[axes[0]] +
-                                          (' per 90' if unit == 'rate' else ' total')))
-            group = group.sort_values([sort, 'name'], ascending=[False, True])
-            content.append(html.Div([html.Span(s) for s in ['#   Player', 'Age', 'Club', 'Last 5', 'BPS', 'Olé!', '']],
-                                    className='fb-row fb-th'))
+            key = sort.removesuffix('-reverse')
+            group = order_roster(group, sort)
+            content.append(roster_header(sort))
             for i, p in group.iterrows():
-                label = LABELS[axes[0]] + (' / 90' if unit == 'rate' else '') if sort == 'first' else (
-                    'Minutes' if sort == 'minutes' else 'FPL pts')
-                extra = None if sort == 'rating' else html.Small(f'{label} · {p[sort]:.2f}')
+                extra = None
+                if key == 'first':
+                    field = axes[0]
+                    label = metric_label(field) if unit == 'rate' else LABELS[field]
+                    extra = html.Small(f'{label} · {p["first"]:.2f}')
+                elif key == 'form_points':
+                    unit_label = 'pt' if p.form_points == 1 else 'pts'
+                    extra = html.Small(f'{p.form_points} {unit_label} · last 5')
                 content.append(row(i, p, i == selected, extra))
                 if i == selected:
                     content.append(profile(group, rates, pct, i, unit, meta))
         return (title, content, *[str(r == role).lower() for r in ROLES],
                 *[f'{LABELS[k]} · {w / sum(weights):.0%}' if sum(weights) else LABELS[k]
                   for k, w in zip(axes, weights)])
+
+
+    @app.callback(Output('football-comparisons','children'), Output('football-peer-field','hidden'),
+                  Input('football-view','value'), Input('football-peer','value'),
+                  Input('football-metric','value'), Input('football-open','data'),
+                  Input('football-minimum','value'))
+    def compare(view, peer, metric, selected, minimum):
+        data, _ = snapshot()
+        if selected not in data.index:
+            return [], True
+        role = data.at[selected,'role']
+        group, rates, pct = rank(data, role, minimum, [1]*6)
+        if selected not in group.index or metric not in rates:
+            return [], True
+        if view != 'compare' or peer not in group.index or peer == selected:
+            return personal(group, rates, pct, selected, metric), True
+        return comparison_panels(group, rates, pct, selected, peer, metric), False
