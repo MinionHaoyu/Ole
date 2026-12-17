@@ -7,7 +7,7 @@ import time
 import pandas as pd
 import requests
 
-from .data_pipeline import DB
+from .legacy_fpl import DB
 
 URL = 'https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/'
 SHOT_DB = DB.with_name('shots.db')

@@ -19,7 +19,7 @@ def boxing_css():
     return send_from_directory(Path(boxing.__file__).parent / "assets", "boxing.css")
 
 
-@server.get("/football-assets/<name>")
+@server.get("/football-assets/<path:name>")
 def football_assets(name):
     return send_from_directory(Path(football.__file__).parent / "assets", name)
 
