@@ -38,10 +38,20 @@ class Client:
         self.next_call = 0
 
     def get(self, path, **params):
-        time.sleep(max(0, self.next_call - time.monotonic()))
-        res = self.http.get(BASE + path, params=params, headers={'X-Api-Key': key()},
-                            timeout=(10, 45), allow_redirects=False)
-        self.calls += 1
+        headers = {'X-Api-Key': key()}
+        for attempt in range(4):
+            time.sleep(max(0, self.next_call - time.monotonic()))
+            self.calls += 1
+            try:
+                res = self.http.get(BASE + path, params=params, headers=headers,
+                                    timeout=(10, 45), allow_redirects=False)
+            except (requests.Timeout, requests.ConnectionError):
+                if attempt == 3:
+                    raise
+            else:
+                if res.status_code not in (500, 502, 503, 504) or attempt == 3:
+                    break
+            self.next_call = time.monotonic() + 2 ** (attempt + 1)
         self.next_call = time.monotonic() + 1.05
         if res.status_code != 200:
             raise RuntimeError(f'{path} HTTP {res.status_code}. Check plan, key and quota.')
